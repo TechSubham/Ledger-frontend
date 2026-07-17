@@ -1,0 +1,52 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --carbon: #08090b;
+  --graphite: #191b20;
+  --chalk: #f0f2f5;
+  --accent: #76a9ff;
+  --debit: #ff6b6b;
+  --credit: #4ade80;
+  --amber: #f5c76b;
+  --line: #2a2e36;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-sans: 'Inter', ui-sans-serif, sans-serif;
+}
+
+body {
+  background:
+    radial-gradient(circle at top left, rgba(118, 169, 255, 0.16), transparent 34rem),
+    linear-gradient(180deg, #101216 0%, var(--carbon) 32rem);
+  color: var(--chalk);
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+select {
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--carbon);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--graphite);
+  border-radius: 6px;
+}
