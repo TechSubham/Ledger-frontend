@@ -270,7 +270,7 @@ export default function DashboardPage() {
                 <AddTransactionForm accounts={accounts} onSubmit={handleCreateTransaction} />
               </section>
 
-              <AssistantChat />
+              {/* <AssistantChat /> */}
             </div>
           </div>
 
