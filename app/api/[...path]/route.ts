@@ -9,6 +9,9 @@ type RouteContext = {
 const hopByHopHeaders = new Set([
   'connection',
   'content-length',
+  // Undici fetch transparently decompresses upstream response bodies. Do not
+  // forward the original encoding header or the browser will decompress twice.
+  'content-encoding',
   'host',
   'keep-alive',
   'proxy-authenticate',

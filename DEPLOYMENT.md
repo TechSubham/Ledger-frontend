@@ -21,6 +21,8 @@ Render stores these as backend environment variables. `DATABASE_URL` is required
 
 That PostgreSQL error indicates Supabase's pooler cannot match the supplied username and host to a tenant. In Supabase, open **Connect**, select the pooler connection you intend to use, and copy the URI again. Make sure the pooler hostname and username (usually `postgres.<project-ref>`) both belong to the same project and match the copied URI exactly. Update only Render's `DATABASE_URL`, save, and redeploy. Do not change projects or database contents to fix a host/username mismatch. If the copied connection still fails, verify the project reference and pooler host in Supabase before changing the database password.
 
+If login shows `403`, set Render's `ALLOWED_ORIGINS` to the exact deployed frontend origin, including scheme and no trailing slash. For the URL shown in the screenshot, use `https://ledger-frontend-six.vercel.app`. If you use a custom domain, include that origin too, separated by a comma, then redeploy the API.
+
 This keeps the same Supabase project and does not provision a new database. Be aware that the API currently runs its schema preparation on startup; that code can create tables, alter columns and constraints, and backfill missing user IDs. Review that startup behavior against your current Supabase schema before deploying if you need the database schema and rows to remain untouched.
 
 ## 3. Connect Vercel to Render
