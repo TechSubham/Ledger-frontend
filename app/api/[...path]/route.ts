@@ -1,7 +1,5 @@
 import { NextRequest } from 'next/server'
 
-const API_BASE_URL = process.env.API_BASE_URL || 'http://localhost:8080'
-
 type RouteContext = {
   params: {
     path: string[]
@@ -21,9 +19,13 @@ const hopByHopHeaders = new Set([
   'upgrade',
 ])
 
+function getApiBaseUrl(): string {
+  return (process.env.API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '')
+}
+
 function backendUrl(request: NextRequest, path: string[]): string {
   const url = new URL(request.url)
-  const target = new URL(path.join('/'), `${API_BASE_URL.replace(/\/$/, '')}/`)
+  const target = new URL(path.join('/'), `${getApiBaseUrl()}/`)
   target.search = url.search
   return target.toString()
 }
@@ -43,19 +45,31 @@ function forwardedHeaders(request: NextRequest): Headers {
 async function proxy(request: NextRequest, context: RouteContext): Promise<Response> {
   const method = request.method.toUpperCase()
   const body = method === 'GET' || method === 'HEAD' ? undefined : await request.arrayBuffer()
+  const targetUrl = backendUrl(request, context.params.path)
 
-  const upstream = await fetch(backendUrl(request, context.params.path), {
-    method,
-    headers: forwardedHeaders(request),
-    body,
-    cache: 'no-store',
-    redirect: 'manual',
-  })
+  let upstream: Response
+  try {
+    upstream = await fetch(targetUrl, {
+      method,
+      headers: forwardedHeaders(request),
+      body,
+      cache: 'no-store',
+      redirect: 'manual',
+    })
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : 'connection failed'
+    return Response.json(
+      {
+        error: `Unable to reach backend API (${getApiBaseUrl()}): ${detail}. Make sure the Go backend is running.`,
+      },
+      { status: 502 }
+    )
+  }
 
   const responseHeaders = new Headers()
   upstream.headers.forEach((value, key) => {
     if (!hopByHopHeaders.has(key.toLowerCase())) {
-      responseHeaders.set(key, value)
+      responseHeaders.append(key, value)
     }
   })
 

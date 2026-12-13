@@ -25,6 +25,8 @@ http://localhost:3000
 
 The dashboard sends requests to `/api/*`, which are proxied to the backend at `http://localhost:8080`.
 
+For a Vercel frontend with a hosted Go API and managed PostgreSQL, follow [DEPLOYMENT.md](./DEPLOYMENT.md). Keep provider keys on the backend host and configure the frontend's server-side `API_BASE_URL` there.
+
 ## Main Files
 
 - `app/page.tsx`: main authenticated dashboard.

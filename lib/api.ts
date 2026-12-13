@@ -37,6 +37,28 @@ export type AuthResponse = {
   user: AuthUser
 }
 
+export type AssistantHistoryItem = {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+export type AssistantAction = {
+  tool: string
+  summary: string
+}
+
+export type AssistantResponse = {
+  answer: string
+  actions?: AssistantAction[]
+  mutated?: boolean
+}
+
+export type AssistantStatus = {
+  configured: boolean
+  provider: string
+  model?: string
+}
+
 export class AuthError extends Error {
   constructor(message = 'Authentication required') {
     super(message)
@@ -141,10 +163,15 @@ export const api = {
 
   reconcile: () => request<ReconcileResult>('/reconcile'),
 
-  assistantQuery: (question: string) =>
-    request<{ answer: string }>('/assistant/query', {
+  assistantStatus: () => request<AssistantStatus>('/assistant/status'),
+
+  assistantQuery: (question: string, history?: AssistantHistoryItem[]) =>
+    request<AssistantResponse>('/assistant/query', {
       method: 'POST',
-      body: JSON.stringify({ question }),
+      body: JSON.stringify({
+        question,
+        history: history ?? [],
+      }),
     }),
 }
 

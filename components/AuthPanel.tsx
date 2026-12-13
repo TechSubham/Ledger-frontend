@@ -18,12 +18,10 @@ export default function AuthPanel({ onAuthenticated }: Props) {
     e.preventDefault()
     setError(null)
     setSubmitting(true)
-
     try {
-      const result =
-        mode === 'login'
-          ? await api.login(email.trim(), password)
-          : await api.register(email.trim(), password)
+      const result = mode === 'login'
+        ? await api.login(email.trim(), password)
+        : await api.register(email.trim(), password)
       onAuthenticated(result.user)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Authentication failed.')
@@ -33,92 +31,50 @@ export default function AuthPanel({ onAuthenticated }: Props) {
   }
 
   return (
-    <main className="flex min-h-[calc(100vh-5rem)] items-center justify-center py-8">
-      <section className="w-full max-w-md rounded-lg border border-line bg-carbon/75 p-5 shadow-2xl shadow-black/25 backdrop-blur">
-        <div className="mb-6">
-          <p className="mb-2 text-xs font-medium uppercase tracking-[0.2em] text-accent">
-            Secure access
-          </p>
-          <h1 className="text-3xl font-semibold text-chalk">AI-Ledger</h1>
-          <p className="mt-2 text-sm leading-6 text-chalk/58">
-            Sign in to view accounts, record transactions .
-          </p>
+    <main className="auth-home">
+      <section className="auth-story">
+        <div className="story-topline"><span className="story-lock" aria-hidden="true">✳</span><span>CALM, CLEAR MONEY</span></div>
+        <div className="story-copy">
+          <p className="section-kicker">A BETTER VIEW OF YOUR MONEY</p>
+          <h1>Every number has a place.</h1>
+          <p>Bring your accounts and transactions together in one thoughtful ledger. Know what moved, where it went, and that every entry adds up.</p>
         </div>
-
-        <div className="mb-5 grid grid-cols-2 rounded-lg border border-line bg-graphite/45 p-1">
-          <button
-            type="button"
-            onClick={() => setMode('login')}
-            className={`rounded-md px-3 py-2 text-sm font-medium transition ${
-              mode === 'login'
-                ? 'bg-accent text-carbon'
-                : 'text-chalk/58 hover:bg-chalk/[0.04] hover:text-chalk'
-            }`}
-          >
-            Sign in
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('register')}
-            className={`rounded-md px-3 py-2 text-sm font-medium transition ${
-              mode === 'register'
-                ? 'bg-accent text-carbon'
-                : 'text-chalk/58 hover:bg-chalk/[0.04] hover:text-chalk'
-            }`}
-          >
-            Create Account
-          </button>
+        <div className="story-preview" aria-label="Example ledger summary">
+          <div className="preview-header"><span>SAMPLE LEDGER</span><span className="preview-live"><i /> IN BALANCE</span></div>
+          <div className="preview-total"><span>Account overview</span><strong>₹ 84,250.00</strong></div>
+          <div className="preview-rule"><span>Cash</span><b>₹ 12,450.00</b></div>
+          <div className="preview-rule"><span>Bank</span><b>₹ 71,800.00</b></div>
+          <div className="preview-bars" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div>
         </div>
+        <div className="story-points"><span><b>01</b> Double-entry clarity</span><span><b>02</b> A complete activity trail</span></div>
+      </section>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-chalk/50">
-              Email
-            </label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
-              className="w-full rounded-md border border-line bg-white px-3 py-2.5 text-sm text-black placeholder:text-black/40 transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
-              placeholder="you@example.com"
-            />
+      <section className="auth-card">
+        <div className="auth-card-heading">
+          <p className="section-kicker">YOUR PRIVATE LEDGER</p>
+          <h2>{mode === 'login' ? 'Welcome back.' : 'Start your ledger.'}</h2>
+          <p>{mode === 'login' ? 'Sign in to pick up where you left off.' : 'Create an account to organize your finances.'}</p>
+        </div>
+        <div className="auth-tabs" role="group" aria-label="Account access">
+          <button type="button" aria-pressed={mode === 'login'} onClick={() => { setMode('login'); setError(null) }} className={mode === 'login' ? 'auth-tab auth-tab-active' : 'auth-tab'}>Sign in</button>
+          <button type="button" aria-pressed={mode === 'register'} onClick={() => { setMode('register'); setError(null) }} className={mode === 'register' ? 'auth-tab auth-tab-active' : 'auth-tab'}>Create account</button>
+        </div>
+        <form onSubmit={handleSubmit} className="auth-form">
+          <div className="auth-field">
+            <label htmlFor="auth-email">Email address</label>
+            <input id="auth-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required placeholder="you@example.com" />
           </div>
-
-          <div>
-            <label className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-chalk/50">
-              Password
-            </label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-              className="w-full rounded-md border border-line bg-white px-3 py-2.5 text-sm text-black placeholder:text-black/40 transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
-              placeholder={mode === 'login' ? 'Your password' : 'At least 8 characters'}
-            />
+          <div className="auth-field">
+            <label htmlFor="auth-password">Password</label>
+            <input id="auth-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required minLength={mode === 'register' ? 8 : undefined} maxLength={72} placeholder={mode === 'login' ? 'Enter your password' : 'At least 8 characters'} />
+            {mode === 'register' && <span className="field-hint">Use at least 8 characters.</span>}
           </div>
-
-          {error && (
-            <p className="rounded-md border border-debit/30 bg-debit/10 px-3 py-2 text-sm text-debit">
-              {error}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full rounded-md bg-accent px-4 py-2.5 text-sm font-semibold text-carbon transition hover:bg-chalk disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {submitting
-              ? mode === 'login'
-                ? 'Signing in...'
-                : 'Creating account...'
-              : mode === 'login'
-                ? 'Sign in'
-                : 'Create account'}
+          {error && <p className="auth-error" role="alert">{error}</p>}
+          <button type="submit" disabled={submitting} className="auth-submit">
+            {submitting ? (mode === 'login' ? 'Signing in…' : 'Creating account…') : (mode === 'login' ? 'Sign in' : 'Create account')}<span aria-hidden="true">→</span>
           </button>
         </form>
+        <p className="auth-footnote"><span aria-hidden="true">▣</span> Your ledger is private to your account.</p>
       </section>
     </main>
   )

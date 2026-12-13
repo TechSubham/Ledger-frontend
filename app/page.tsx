@@ -15,7 +15,7 @@ import AccountList from '@/components/AccountList'
 import TransactionTable from '@/components/TransactionTable'
 import AddTransactionForm from '@/components/AddTransactionForm'
 import AuthPanel from '@/components/AuthPanel'
-import AssistantChat from '@/components/AssistantChat'
+import AssistantPopup from '@/components/AssistantPopup'
 
 type AccountWithBalance = Account & { balanceCents: number | null }
 
@@ -163,170 +163,104 @@ export default function DashboardPage() {
     return <AuthPanel onAuthenticated={switchUser} />
   }
 
+  const firstName = user.email.split('@')[0]
+
   return (
-    <main className="pb-10">
-      <header className="mb-8 flex flex-col gap-5 border-b border-line/80 pb-6 sm:flex-row sm:items-end sm:justify-between">
+    <main className="dashboard-page pb-12">
+      <nav className="dashboard-nav" aria-label="Dashboard sections">
+        <div className="nav-links">
+          <a className="nav-link nav-link-active" href="#overview">Overview</a>
+          <a className="nav-link" href="#accounts">Accounts <span>{accounts.length}</span></a>
+          <a className="nav-link" href="/history">History <span>{transactions.length}</span></a>
+        </div>
+        <div className="nav-user">
+          <span className="user-avatar" aria-hidden="true">{firstName.slice(0, 1).toUpperCase()}</span>
+          <span className="hidden max-w-48 truncate sm:inline">{user.email}</span>
+          <button type="button" onClick={handleLogout} className="signout-button">Sign out</button>
+        </div>
+      </nav>
+
+      {loadError && <div className="mb-6 rounded-xl border border-debit/40 bg-debit/10 p-4 text-sm text-debit" role="alert">{loadError}</div>}
+
+      <section id="overview" className="welcome-row">
         <div>
-          <p className="mb-2 text-xs font-medium uppercase tracking-[0.2em] text-accent">
-            Control room
-          </p>
-          <h1 className="text-3xl font-semibold text-chalk sm:text-4xl">AI-Ledger</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-chalk/60">
-            Double-entry bookkeeping, verified in real time.
-          </p>
+          <p className="section-kicker">YOUR FINANCIAL SPACE</p>
+          <h1 className="dashboard-heading">Your ledger, at a glance.</h1>
+          <p className="welcome-copy">Here’s what’s happening across your accounts.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          {reconcileResult && (
-            <div
-              className={`inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium shadow-lg shadow-black/15 ${
-                reconcileResult.balanced
-                  ? 'border-credit/40 bg-credit/10 text-credit'
-                  : 'border-debit/40 bg-debit/10 text-debit'
-              }`}
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-current" />
-              {reconcileResult.balanced ? 'Ledger balanced' : 'Ledger unbalanced'}
-            </div>
-          )}
-          <div className="inline-flex items-center gap-2 rounded-full border border-line bg-graphite/65 py-1 pl-3 pr-1 text-xs text-chalk/60">
-            <span className="max-w-[12rem] truncate">{user.email}</span>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="rounded-full bg-carbon px-2.5 py-1 font-medium text-chalk/70 transition hover:bg-chalk hover:text-carbon"
-            >
-              Sign out
-            </button>
-          </div>
-        </div>
-      </header>
+        <button type="button" onClick={() => loadData(user.id)} className="refresh-button" disabled={loading}>
+          <span aria-hidden="true" className={loading ? 'refresh-icon is-spinning' : 'refresh-icon'}>↻</span>
+          {loading ? 'Updating' : 'Refresh overview'}
+        </button>
+      </section>
 
-      {loadError && (
-        <div className="mb-6 rounded-lg border border-debit/40 bg-debit/10 p-4 text-sm text-debit">
-          {loadError}
-        </div>
-      )}
-
-      {loading ? (
-        <div className="grid gap-4 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <div
-              key={index}
-              className="h-28 animate-pulse rounded-lg border border-line bg-graphite/45"
-            />
-          ))}
+      {loading && accounts.length === 0 && transactions.length === 0 ? (
+        <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
+          <div className="h-64 animate-pulse rounded-3xl border border-line bg-graphite/55" />
+          <div className="h-64 animate-pulse rounded-3xl border border-line bg-graphite/55" />
         </div>
       ) : (
-        <div className="flex flex-col gap-6">
-          <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <SummaryCard
-              label="Net balance"
-              value={formatCents(netBalance)}
-              detail={`${knownBalances.length} account balances loaded`}
-              tone="accent"
-            />
-            <SummaryCard
-              label="Transaction volume"
-              value={formatCents(totalDebits)}
-              detail={`${transactions.length} transaction${transactions.length === 1 ? '' : 's'} recorded`}
-              tone="credit"
-            />
-            <SummaryCard
-              label="Reconciliation"
-              value={reconcileResult?.balanced ? 'Balanced' : 'Attention'}
-              detail={
-                reconcileResult
-                  ? `${formatCents(reconcileResult.total_debits)} debits matched`
-                  : 'Waiting for API response'
-              }
-              tone={reconcileResult?.balanced ? 'credit' : 'debit'}
-            />
-            <SummaryCard
-              label="Latest activity"
-              value={latestTransaction ? `#${latestTransaction.id}` : 'None'}
-              detail={latestTransaction?.description ?? 'No transactions recorded'}
-              tone="amber"
-            />
+        <>
+          <section className="overview-grid" aria-label="Ledger summary">
+            <article className="balance-hero">
+              <div className="hero-topline"><span className="hero-label">NET BALANCE</span><span className="balance-mark">₹</span></div>
+              <p className="hero-value">{formatCents(netBalance)}</p>
+              <p className="hero-footnote">Across {accounts.length} accounts · {knownBalances.length} balances up to date</p>
+              <div className="hero-bottom">
+                <a href="#accounts" className="hero-action">Explore accounts <span aria-hidden="true">↗</span></a>
+                <div className="hero-status">
+                  <span className={`status-dot ${!reconcileResult ? 'status-pending' : reconcileResult.balanced ? 'status-good' : 'status-warn'}`} />
+                  {reconcileResult ? (reconcileResult.balanced ? 'All entries balanced' : 'Review reconciliation') : 'Checking ledger'}
+                </div>
+              </div>
+              <div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" />
+            </article>
+
+            <div className="summary-stack">
+              <article className="overview-stat">
+                <div className="stat-icon stat-icon-green" aria-hidden="true">↗</div>
+                <div><p className="stat-label">Total activity</p><p className="stat-value">{formatCents(totalDebits)}</p><p className="stat-note">{transactions.length} recorded transactions</p></div>
+              </article>
+              <article className="overview-stat">
+                <div className="stat-icon stat-icon-blue" aria-hidden="true">▤</div>
+                <div><p className="stat-label">Accounts tracked</p><p className="stat-value">{accounts.length}</p><p className="stat-note">{pendingBalances ? `${pendingBalances} balance${pendingBalances === 1 ? '' : 's'} unavailable` : 'All account balances loaded'}</p></div>
+              </article>
+              <article className="overview-stat latest-stat">
+                <div className="stat-icon stat-icon-gold" aria-hidden="true">◷</div>
+                <div className="min-w-0"><p className="stat-label">Latest entry</p><p className="stat-value truncate">{latestTransaction?.description ?? 'Nothing yet'}</p><p className="stat-note">{latestTransaction ? `Transaction #${latestTransaction.id}` : 'Your activity will appear here'}</p></div>
+              </article>
+            </div>
           </section>
 
-          {pendingBalances > 0 && (
-            <div className="rounded-lg border border-amber/30 bg-amber/10 px-4 py-3 text-sm text-amber">
-              {pendingBalances} account balance{pendingBalances === 1 ? '' : 's'} could not be loaded.
-            </div>
-          )}
-
-          <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_390px] xl:items-start">
-            <section className="rounded-lg border border-line bg-carbon/55 p-4 shadow-2xl shadow-black/20 backdrop-blur">
-              <SectionHeader
-                label="Accounts"
-                meta={`${accounts.length} open account${accounts.length === 1 ? '' : 's'}`}
-              />
-              <AccountList accounts={accounts} />
-            </section>
-
-            <div className="flex flex-col gap-6 xl:sticky xl:top-6">
-              <section className="rounded-lg border border-line bg-carbon/55 p-4 shadow-2xl shadow-black/20 backdrop-blur">
-                <SectionHeader label="Record a transaction" meta="Double-entry" />
-                <AddTransactionForm accounts={accounts} onSubmit={handleCreateTransaction} />
+          <div className="workspace-grid">
+            <div className="workspace-main">
+              <section id="accounts" className="content-panel">
+                <div className="panel-heading">
+                  <div><p className="section-kicker">YOUR MONEY, ORGANIZED</p><h2>Accounts</h2><p className="panel-subtitle">Balances across the places you keep money.</p></div>
+                  <span className="panel-count">{accounts.length} total</span>
+                </div>
+                <AccountList accounts={accounts} />
               </section>
 
-              {/* <AssistantChat /> */}
+              <section id="activity" className="content-panel activity-panel">
+                <div className="panel-heading">
+                  <div><p className="section-kicker">THE PAPER TRAIL</p><h2>Recent activity</h2><p className="panel-subtitle">Your latest ledger entries.</p></div>
+                  <a href="/history" className="history-link">Full history <span aria-hidden="true">↗</span></a>
+                </div>
+                <TransactionTable transactions={transactions.slice(0, 3)} accounts={accounts} />
+              </section>
             </div>
+
+            <aside className="workspace-side" aria-label="Ledger tools">
+              <section id="new-entry" className="content-panel entry-panel">
+                <div className="panel-heading compact-heading"><div><p className="section-kicker">ADD TO YOUR LEDGER</p><h2>New transaction</h2><p className="panel-subtitle">Keep both sides in balance.</p></div><span className="entry-symbol" aria-hidden="true">＋</span></div>
+                <AddTransactionForm accounts={accounts} onSubmit={handleCreateTransaction} />
+              </section>
+            </aside>
           </div>
-
-          <section className="rounded-lg border border-line bg-carbon/55 p-4 shadow-2xl shadow-black/20 backdrop-blur">
-            <SectionHeader label="Transactions" meta={`${transactions.length} total`} />
-            <TransactionTable transactions={transactions} accounts={accounts} />
-          </section>
-        </div>
+        </>
       )}
+      <AssistantPopup onLedgerMutated={() => (user ? loadData(user.id) : undefined)} />
     </main>
-  )
-}
-
-function SummaryCard({
-  label,
-  value,
-  detail,
-  tone,
-}: {
-  label: string
-  value: string
-  detail: string
-  tone: 'accent' | 'credit' | 'debit' | 'amber'
-}) {
-  const toneClasses = {
-    accent: 'text-accent bg-accent/10 border-accent/20',
-    credit: 'text-credit bg-credit/10 border-credit/20',
-    debit: 'text-debit bg-debit/10 border-debit/20',
-    amber: 'text-amber bg-amber/10 border-amber/20',
-  }
-
-  return (
-    <article className="rounded-lg border border-line bg-graphite/65 p-4 shadow-xl shadow-black/15">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <p className="text-xs font-medium uppercase tracking-[0.16em] text-chalk/45">
-          {label}
-        </p>
-        <span className={`h-2.5 w-2.5 rounded-full border ${toneClasses[tone]}`} />
-      </div>
-      <p className="min-w-0 truncate font-mono text-2xl font-semibold text-chalk">
-        {value}
-      </p>
-      <p className="mt-2 truncate text-sm text-chalk/52">{detail}</p>
-    </article>
-  )
-}
-
-function SectionHeader({ label, meta }: { label: string; meta: string }) {
-  return (
-    <div className="mb-4 flex items-center justify-between gap-3">
-      <h2 className="text-sm font-semibold uppercase tracking-[0.16em] text-chalk/62">
-        {label}
-      </h2>
-      <span className="rounded-full border border-line bg-graphite/60 px-2.5 py-1 text-xs text-chalk/45">
-        {meta}
-      </span>
-    </div>
   )
 }
