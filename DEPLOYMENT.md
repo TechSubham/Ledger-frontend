@@ -4,18 +4,24 @@
 
 Import the `Ledger-frontend` repository into Vercel. Its repository root is the Next.js project root, so leave **Root Directory** at `./`. Vercel detects Next.js; use `npm ci` and `npm run build`. You can deploy first to get the app's exact `https://…vercel.app` origin.
 
-## 2. Create the Render API and database
+## 2. Create the Render API and connect Supabase
 
-In Render, create a **Blueprint** from the `Ledger-backend` repository. Render will use the `render.yaml` file at the backend repository root to create the Docker web service and PostgreSQL database in Singapore. Review Render's plan and pricing before confirming resource creation. The Blueprint links the service to Postgres through Render's private `DATABASE_URL` reference. See Render's [Blueprint reference](https://render.com/docs/blueprint-spec) and [environment variable and secret guide](https://render.com/docs/configure-environment-variables).
+Keep using your existing Supabase project. The backend Blueprint at `Ledger-backend/render.yaml` creates only the API service; it does not provision a database. In Render, create a **Blueprint** from the `Ledger-backend` repository. See Render's [Blueprint reference](https://render.com/docs/blueprint-spec) and [environment variable and secret guide](https://render.com/docs/configure-environment-variables).
 
-During Blueprint setup, enter these values when Render prompts for them:
+In the Render API service's **Environment** settings, set these values:
 
+- `DATABASE_URL`: the complete PostgreSQL connection URI copied from your existing Supabase project's **Connect** dialog. Use the pooler option shown there and copy its host, port, username, and database exactly; replace the password with your database password. If the password contains reserved URL characters, URL-encode them.
+- `DB_SSLMODE`: `require`.
 - `ALLOWED_ORIGINS`: the exact Vercel origin from step 1 (add a custom domain as a comma-separated second origin).
 - `GROQ_API_KEY`: your Groq key, if using Groq.
 
-Render stores the Groq key as a backend environment variable. The key is optional to ledger storage, but the assistant stays disabled until a provider key is set. If you want Gemini as the provider or fallback, add `GEMINI_API_KEY` manually in the Render service's Environment settings. `DATABASE_URL`, `DB_SSLMODE=require`, `GIN_MODE=release`, model names, and `PORT=10000` are wired by the Blueprint. The `/healthz` check verifies database connectivity. Render expects web services to bind to `PORT` (default `10000`); this API does so.
+Render stores these as backend environment variables. `DATABASE_URL` is required; the AI provider key is optional to ledger storage, but the assistant stays disabled until a provider key is set. If you want Gemini as the provider or fallback, add `GEMINI_API_KEY` manually in the Render service's Environment settings. `GIN_MODE=release`, model names, and `PORT=10000` are wired by the Blueprint. The `/healthz` check verifies database connectivity. Render expects web services to bind to `PORT` (default `10000`); this API does so.
 
-The app prepares its database schema when the API starts. Enable database backups in Render before using the ledger for real financial records.
+### Fix the `tenant/user ... not found` startup error
+
+That PostgreSQL error indicates Supabase's pooler cannot match the supplied username and host to a tenant. In Supabase, open **Connect**, select the pooler connection you intend to use, and copy the URI again. Make sure the pooler hostname and username (usually `postgres.<project-ref>`) both belong to the same project and match the copied URI exactly. Update only Render's `DATABASE_URL`, save, and redeploy. Do not change projects or database contents to fix a host/username mismatch. If the copied connection still fails, verify the project reference and pooler host in Supabase before changing the database password.
+
+This keeps the same Supabase project and does not provision a new database. Be aware that the API currently runs its schema preparation on startup; that code can create tables, alter columns and constraints, and backfill missing user IDs. Review that startup behavior against your current Supabase schema before deploying if you need the database schema and rows to remain untouched.
 
 ## 3. Connect Vercel to Render
 
